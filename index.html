@@ -157,6 +157,47 @@ useEffect(() => {
       const [expandedCats, setExpandedCats] = useState({});
       const [sessionDuration, setSessionDuration] = useState("00:00:00");
 
+            const [installState, setInstallState] = useState({ canInstall: false, shown: false, reason: "" });
+            const deferredPromptRef = useRef(null);
+
+            useEffect(() => {
+                // Installability hook (Chrome/Android)
+                const onBip = (e) => {
+                    e.preventDefault();
+                    deferredPromptRef.current = e;
+                    setInstallState({ canInstall: true, shown: true, reason: "" });
+                };
+                window.addEventListener('beforeinstallprompt', onBip);
+
+                // Basic diagnostics after load
+                setTimeout(() => {
+                    const hasSW = 'serviceWorker' in navigator;
+                    const controlled = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+                    const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+                    // If canInstall is false and we're not standalone, give a hint
+                    setInstallState(prev => {
+                        if (prev.canInstall || isStandalone) return prev;
+                        let reason = "";
+                        if (!hasSW) reason = "Service worker non supportato (browser).";
+                        else if (!controlled) reason = "Service worker non controlla la pagina (cache/registrazione/scope).";
+                        else reason = "Chrome non ha ancora emesso il prompt (serve 2 visite o criteri di engagement).";
+                        return { ...prev, shown: true, reason };
+                    });
+                }, 1200);
+
+                return () => window.removeEventListener('beforeinstallprompt', onBip);
+            }, []);
+
+            const triggerInstall = async () => {
+                const dp = deferredPromptRef.current;
+                if (!dp) return;
+                dp.prompt();
+                try { await dp.userChoice; } catch (e) {}
+                deferredPromptRef.current = null;
+                setInstallState({ canInstall: false, shown: true, reason: "Se hai scelto 'Annulla', riprova dal menu Chrome tra poco." });
+            };
+
+
       const fileInputRef = useRef(null);
       const toggleCat = (cat) => setExpandedCats(prev => ({ ...prev, [cat]: !prev[cat] }));
 
@@ -340,13 +381,30 @@ useEffect(() => {
               <div className="space-y-6 view-animate">
                 <header className="flex justify-between items-center px-1 text-left">
                   <div>
-                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em]">v10.0</p>
+                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em]">v11.0</p>
                     <h1 className="text-4xl font-black tracking-tighter">AuraFit</h1>
                   </div>
                   <div className="w-12 h-12 bg-white/[0.1] border border-white/20 flex items-center justify-center rounded-2xl shadow-xl shadow-indigo-500/10">
                     <Icon name="dna" className="text-indigo-400" />
                   </div>
                 </header>
+                                {installState.shown && !window.matchMedia('(display-mode: standalone)').matches && (
+                                  <div className="mt-3 px-1">
+                                    {installState.canInstall ? (
+                                      <button
+                                        onClick={triggerInstall}
+                                        className="w-full bg-indigo-600 text-white py-3 rounded-[1.2rem] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-indigo-600/30 active:scale-95 transition-all flex items-center justify-center gap-2"
+                                      >
+                                        <Icon name="download" size={18} /> Installa AuraFit
+                                      </button>
+                                    ) : (
+                                      <div className="bg-white/[0.06] border border-white/10 rounded-[1.2rem] p-3 text-[10px] font-black uppercase text-white/40 tracking-widest">
+                                        Install: {installState.reason || "non disponibile ora. Prova: menu ⋮ → 'Aggiungi a schermata Home' (se si apre senza barra URL, è installata)."} 
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
 
                 <div className="grid grid-cols-2 gap-3 text-left">
                   <div className="bg-white/[0.08] border border-white/10 p-5 rounded-[1.8rem] shadow-xl">
