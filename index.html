@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Avoid @latest for stability -->
-  <script src="https://unpkg.com/lucide@0.542.0"></script>
+  <script src="https://unpkg.com/lucide@0.542.0/dist/umd/lucide.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
 
   <style>
@@ -340,7 +340,7 @@ useEffect(() => {
               <div className="space-y-6 view-animate">
                 <header className="flex justify-between items-center px-1 text-left">
                   <div>
-                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em]">v5.7.1 patched</p>
+                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em]">v10.0</p>
                     <h1 className="text-4xl font-black tracking-tighter">AuraFit</h1>
                   </div>
                   <div className="w-12 h-12 bg-white/[0.1] border border-white/20 flex items-center justify-center rounded-2xl shadow-xl shadow-indigo-500/10">
@@ -369,12 +369,24 @@ useEffect(() => {
                 <div className="space-y-3 pt-2 text-left">
                   <h3 className="text-white/40 font-bold text-[11px] uppercase tracking-widest px-2">Cronologia Recente</h3>
                   {history.slice().reverse().map((h, i) => (
-                    <div key={i} onClick={() => setModal({type:\'history\', data:h})} className="bg-white/[0.07] border border-white/15 p-5 rounded-[1.5rem] flex justify-between items-center active:bg-white/20 transition-all cursor-pointer shadow-lg">
+                    <div key={h.id || i} onClick={() => setModal({type:'history', data:h})} className="bg-white/[0.07] border border-white/15 p-5 rounded-[1.5rem] flex justify-between items-center active:bg-white/20 transition-all cursor-pointer shadow-lg">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold uppercase text-sm truncate pr-2">{h.name}</p>
                         <p className="text-[10px] font-black text-white/30 uppercase">{h.vol} KG • {h.duration || '--'}</p>
                       </div>
-                      <Icon name="chevron-right" className="text-white/20" size={18} />
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setModal({type:'confirm', confirmAction: () => setHistory(prev => (prev || []).filter(x => (h.id && x.id !== h.id) || (!h.id && !((x.startTime && h.startTime && x.startTime===h.startTime) || (x.date && h.date && x.date===h.date))))), data: "Eliminare questo allenamento dalla cronologia?"});
+                          }}
+                          className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center active:bg-red-600/40"
+                          aria-label="Elimina"
+                        >
+                          <Icon name="trash-2" size={18} className="text-white/30" />
+                        </button>
+                        <Icon name="chevron-right" className="text-white/20" size={18} />
+                      </div>
                     </div>
                   ))}
                 </div>
